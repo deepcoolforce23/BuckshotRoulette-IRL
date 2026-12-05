@@ -1,0 +1,283 @@
+:root {
+  --bg: #000000;
+  --green: #d4ffd4; /* Almost white, pale green */
+  --dim-green: #4a6a4a;
+  --dark-green: #0f1a0f;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  text-shadow: 0 0 5px rgba(212, 255, 212, 0.5);
+}
+
+body {
+  margin: 0;
+  font-family: 'VT323', monospace;
+  background: var(--bg);
+  color: var(--green);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  user-select: none;
+  overflow: hidden;
+}
+
+.app {
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* HEADER */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 24px;
+  padding: 12px 0;
+  border-bottom: 2px dashed var(--dim-green);
+  text-transform: uppercase;
+}
+
+/* Replace your old .view-shells and .shells-hero sections with this */
+
+/* =========================================
+   VIEW 1: SHELLS SCREEN
+   ========================================= */
+.view-shells {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 20px;
+}
+
+.shells-typed-area {
+  display: flex;
+  flex-wrap: nowrap; /* Prevents wrapping to a new line */
+  justify-content: center;
+  align-items: center;
+  gap: 6px; /* Space between the shells */
+  width: 100%;
+  max-width: 100vw;
+  padding: 0 10px;
+}
+
+/* Controls the size of the shell images */
+.shell-img {
+  /* Much smaller size: Max 70px on desktop, scales down on phones */
+  height: clamp(30px, 8vw, 70px); 
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 1; /* Allows images to squeeze together if the screen is tiny */
+  
+  /* Adds a slight pop when they appear */
+  animation: shellDrop 0.15s ease-out forwards; 
+}
+
+@keyframes shellDrop {
+  0% { transform: translateY(-10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* =========================================
+   VIEW 2: LIVES SCREEN (Default)
+   ========================================= */
+.view-lives {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 40px;
+}
+
+.player-block {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 20px;
+  border-left: 4px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.player-block.active {
+  border-left: 4px solid var(--green);
+  background: linear-gradient(90deg, rgba(212, 255, 212, 0.05) 0%, transparent 100%);
+}
+
+.player-name {
+  font-size: 32px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim-green);
+  margin-bottom: 8px;
+}
+
+.player-block.active .player-name {
+  color: var(--green);
+}
+
+.hp-bar {
+  font-size: 72px;
+  letter-spacing: 8px;
+  display: flex;
+  gap: 8px;
+  line-height: 1;
+}
+
+.hp-bar .filled {
+  color: var(--green);
+}
+
+.hp-bar .empty {
+  color: var(--dark-green);
+  text-shadow: none;
+}
+
+/* WINNER ANNOUNCEMENT */
+.winner-screen {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.winner-text {
+  font-size: 72px;
+  text-align: center;
+  animation: blink 1s step-end infinite;
+  line-height: 1.1;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* SETTINGS & CONTROLS */
+.settings-panel {
+  display: none;
+  font-size: 20px;
+  padding: 16px 0;
+  border-top: 2px dashed var(--dim-green);
+}
+.settings-panel.visible { display: block; }
+
+input {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--dim-green);
+  color: var(--green);
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  padding: 8px;
+  margin-top: 4px;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--dim-green);
+  border: 1px solid var(--dim-green);
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.log {
+  font-size: 16px;
+  color: var(--dim-green);
+  text-align: center;
+  margin-top: auto;
+  padding: 12px 0;
+  border-top: 1px solid var(--dark-green);
+}
+
+/* =========================================
+   VIEW 2: LIVES SCREEN (Default)
+   ========================================= */
+.view-lives {
+  flex: 1;
+  display: flex;
+  flex-direction: row; /* Side by side */
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+/* Center dividing line from the reference image */
+.center-divider {
+  width: 4px;
+  height: 120px;
+  background-color: var(--green);
+  margin: 0 20px;
+  box-shadow: 0 0 10px rgba(212, 255, 212, 0.5);
+}
+
+.player-block {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  transition: all 0.2s ease;
+}
+
+.player-block.p1 {
+  align-items: flex-end; /* P1 shrinks towards the middle */
+}
+
+.player-block.p2 {
+  align-items: flex-start; /* P2 shrinks towards the middle */
+}
+
+/* Active Player Highlighting */
+.player-block.active .player-name {
+  color: var(--green);
+  text-shadow: 0 0 10px rgba(212, 255, 212, 0.8);
+}
+
+.player-name {
+  font-size: 32px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--dim-green);
+  margin-bottom: 12px;
+}
+
+.hp-bar {
+  font-size: 56px; /* Slightly smaller to fit side-by-side */
+  display: flex;
+  gap: 4px;
+  line-height: 1;
+}
+
+.hp-bar .filled {
+  color: var(--green);
+  text-shadow: 0 0 8px rgba(212, 255, 212, 0.6);
+}
+
+/* Make the empty spots completely invisible to look like they are gone */
+.hp-bar .empty {
+  color: transparent;
+  text-shadow: none;
+}
+
+/* Add this to the bottom of your style.css */
+.shells-loading-row {
+  font-size: 32px;
+  letter-spacing: 6px;
+  color: var(--dim-green);
+  margin-top: 16px;
+  min-height: 40px; /* Prevents the layout from jumping as shells are added */
+  display: flex;
+  justify-content: center;
+}
