@@ -1,3 +1,12 @@
+# =========================
+# Node / Vite / TypeScript
+# =========================
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+
 # Logs
 logs
 *.log
@@ -7,18 +16,47 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# =========================
+# Capacitor / Android
+# =========================
+# Android Studio / Gradle
+.gradle/
+**/build/
+captures/
+local.properties
+*.iml
+.idea/
+.externalNativeBuild/
+.cxx/
 
-# Editor directories and files
+# Android Outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+android/app/release/
+android/app/debug/
+
+# Capacitor specific
+android/.gradle/
+android/app/src/main/assets/public/
+android/capacitor.settings.gradle
+
+# =========================
+# Environment Variables
+# =========================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# =========================
+# OS / Editor Files
+# =========================
+.DS_Store
+Thumbs.db
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+!.vscode/settings.json
