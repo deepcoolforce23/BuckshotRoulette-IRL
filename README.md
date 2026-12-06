@@ -3,6 +3,10 @@ recreation of the buckshot roulette terminal defibrillator thing for use with an
 
 setup for esp32:
 
+==================================================
+BUCKSHOT ROULETTE - ESP32 INTEGRATION GUIDE
+==================================================
+
 1. NETWORK SETUP
 --------------------------------------------------
 * Mode: The ESP32 should act as a WebSocket Server on port 81.
@@ -26,27 +30,50 @@ The app generates the shell ratio and tells the gun what to load.
 --- ESP32 -> APP (What the gun sends to the app) ---
 
 1. Shot Fired:
-   Payload: {"type": "shot", "damage": 1, "self": false}
-   - "damage": 1 for Live shell, 0 for Blank shell, 2 for Sawed-off live, -1 for Heal.
+   Payload: {"type": "shot", "damage": X, "self": true/false}
    - "self": true if the player shot themselves, false if they shot the opponent.
-   
+   - "damage": 
+     * 1  = Standard Live Shell (Removes 1 HP)
+     * 0  = Blank Shell (Removes 0 HP)
+     * 2  = Sawed-off Live Shell (Removes 2 HP)
+     * -1 = Regular Heal (e.g., Cigarettes, adds 1 HP up to max)
+
 2. Gun Empty (Out of Shells):
    Payload: {"type": "empty"}
    Action: Triggers the app to generate a new ratio, run the loading 
    animation, and send a new "load" command back to the ESP32.
 
-3. Handcuffs Used (Optional):
+3. Medicine Used (50/50 Chance Item):
+   Payload: {"type": "use_medicine"}
+   Action: App plays the medicine sound. Then 50% chance to heal 2 HP, 
+   50% chance to take 1 damage. If HP hits 0, the app triggers the winner screen.
+
+4. Inverter Used:
+   Payload: {"type": "use_inverter"}
+   Action: App plays the inverter sound. (Shell logic flipping is handled by the ESP32).
+
+5. Burner Phone Used:
+   Payload: {"type": "use_burner_phone"}
+   Action: App plays the burner phone sound. (Revealing the shell is handled by the ESP32).
+
+6. Shotgun Pumped / Racked:
+   Payload: {"type": "pump_shotgun"}
+   Action: App plays the racking shotgun sound effect. (Trigger this physically on the prop when pumped).
+
+7. Handcuffs Used (Optional):
    Payload: {"type": "cuff"}
-   Action: Tells the app to skip the opponent's next turn.
+   Action: Tells the app to skip the opponent's next turn. (Currently only available 
+   via the app's debug menu, but you can add a physical button to trigger this).
 
 3. PHYSICAL TRIGGER LOGIC (ESP32 side)
 --------------------------------------------------
 When the trigger is pulled:
 1. Check if the chambered shell is Live or Blank.
 2. Check if the gun is pointed at Self or Opponent.
-3. Send the "shot" payload.
-4. Remove the shell from the array.
-5. If the array is now empty, send the "empty" payload.
+3. Check if the Sawed-off barrel is active (damage = 2).
+4. Send the "shot" payload with the correct damage value.
+5. Remove the shell from the array.
+6. If the array is now empty, send the "empty" payload.
 
 4. CAPACITOR (ANDROID) NOTES
 --------------------------------------------------
