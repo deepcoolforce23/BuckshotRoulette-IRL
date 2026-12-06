@@ -60,20 +60,6 @@ function playSoundAsync(audio: HTMLAudioElement): Promise<void> {
   });
 }
 
-// NEW: Blocking version of the pitch shift sound
-function playSoundPitchShiftedAsync(audio: HTMLAudioElement, pitchMultiplier: number): Promise<void> {
-  return new Promise(resolve => {
-    audio.currentTime = 0;
-    audio.preservesPitch = false;
-    (audio as any).mozPreservesPitch = false;
-    (audio as any).webkitPreservesPitch = false;
-    audio.playbackRate = pitchMultiplier;
-    
-    audio.onended = () => resolve();
-    audio.onerror = () => resolve();
-    audio.play().catch(() => resolve());
-  });
-}
 
 const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
@@ -171,10 +157,8 @@ async function showShellsSequence() {
 function handleShot(shot: { damage: number, self: boolean }) {
   state = applyShot(state, shot);
   
-  // 1. Render immediately so the HP charge disappears from the screen first
   render();
 
-  // 2. Then play the sound
   if (shot.damage < 0) {
     playSoundPitchShifted(sfx.healSound, 0.6); 
     if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
@@ -203,7 +187,7 @@ function handleCuff() {
   render();
 }
 
-// UPDATED: Now an async blocking function with cinematic timing
+// Cinematic Blocking Item Event
 async function handleItemEvent(type: 'medicine' | 'inverter' | 'burner_phone' | 'pump') {
   if (type === 'medicine') {
     const { newState, healed } = applyMedicine(state);
