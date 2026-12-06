@@ -1,7 +1,7 @@
 import './style.css';
 import type { GameState, ConnectionStatus } from './types';
 import { ESP32Connection } from './esp32';
-import { createInitialState, applyShot, startNextRound, generateShellRatio } from './game';
+import { createInitialState, applyShot, startNextRound, generateShellRatio, applyMedicine } from './game';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -28,7 +28,13 @@ const sfx = {
   blankShot: new Audio('/sounds/blank.ogg'),
   holdShotgun: new Audio('/sounds/gun_foley1.ogg'),
   rackShotgun: new Audio('/sounds/rack_shotgun.ogg'),
-  healSound: new Audio('/sounds/health counter confirmation.ogg') 
+  healSound: new Audio('/sounds/health counter confirmation.ogg'),
+  
+  // Item Sounds
+  useMedicine: new Audio('/sounds/player_use_medicine.ogg'),
+  deathMedicine: new Audio('/sounds/player_death_medicine.ogg'),
+  useInverter: new Audio('/sounds/player_use_inverter.ogg'),
+  useBurnerPhone: new Audio('/sounds/player_use_burner_phone.ogg')
 };
 
 function playSound(audio: HTMLAudioElement) {
@@ -54,6 +60,21 @@ function playSoundAsync(audio: HTMLAudioElement): Promise<void> {
   });
 }
 
+// NEW: Blocking version of the pitch shift sound
+function playSoundPitchShiftedAsync(audio: HTMLAudioElement, pitchMultiplier: number): Promise<void> {
+  return new Promise(resolve => {
+    audio.currentTime = 0;
+    audio.preservesPitch = false;
+    (audio as any).mozPreservesPitch = false;
+    (audio as any).webkitPreservesPitch = false;
+    audio.playbackRate = pitchMultiplier;
+    
+    audio.onended = () => resolve();
+    audio.onerror = () => resolve();
+    audio.play().catch(() => resolve());
+  });
+}
+
 const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
 // ==========================================
@@ -63,6 +84,32 @@ const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 function setStatus(s: ConnectionStatus) {
   status = s;
   render();
+}
+
+// REUSABLE WINNER SEQUENCE
+function triggerWinnerSequence() {
+  (async () => {
+    await delay(2000); 
+    
+    currentView = 'blank';
+    render();
+    playSound(sfx.shutdown);
+    await delay(1000);
+
+    showWinnerScreen = true;
+    currentView = 'lives';
+    render();
+    playSound(sfx.winner);
+
+    await delay(3000);
+
+    sfx.winner.pause();
+    sfx.winner.currentTime = 0;
+
+    showWinnerScreen = false;
+    state = startNextRound(state);
+    showShellsSequence();
+  })();
 }
 
 async function showShellsSequence() {
@@ -90,7 +137,6 @@ async function showShellsSequence() {
 
   await delay(800); 
   
-  // THIS WILL SAFELY IGNORE IF NOT CONNECTED
   if (esp32) esp32.sendLoadData(state.liveShells, state.blankShells);
 
   for (const shell of shellsToLoad) {
@@ -125,6 +171,10 @@ async function showShellsSequence() {
 function handleShot(shot: { damage: number, self: boolean }) {
   state = applyShot(state, shot);
   
+  // 1. Render immediately so the HP charge disappears from the screen first
+  render();
+
+  // 2. Then play the sound
   if (shot.damage < 0) {
     playSoundPitchShifted(sfx.healSound, 0.6); 
     if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
@@ -136,31 +186,8 @@ function handleShot(shot: { damage: number, self: boolean }) {
     if (navigator.vibrate) navigator.vibrate(50);
   }
 
-  render();
-
   if (state.roundOver) {
-    (async () => {
-      await delay(2000); 
-      
-      currentView = 'blank';
-      render();
-      playSound(sfx.shutdown);
-      await delay(1000);
-
-      showWinnerScreen = true;
-      currentView = 'lives';
-      render();
-      playSound(sfx.winner);
-
-      await delay(3000);
-
-      sfx.winner.pause();
-      sfx.winner.currentTime = 0;
-
-      showWinnerScreen = false;
-      state = startNextRound(state);
-      showShellsSequence();
-    })();
+    triggerWinnerSequence();
   }
 }
 
@@ -174,6 +201,50 @@ function handleEmptyGun() {
 function handleCuff() {
   state.cuffedPlayerIndex = (1 - state.currentPlayerIndex) as 0 | 1;
   render();
+}
+
+// UPDATED: Now an async blocking function with cinematic timing
+async function handleItemEvent(type: 'medicine' | 'inverter' | 'burner_phone' | 'pump') {
+  if (type === 'medicine') {
+    const { newState, healed } = applyMedicine(state);
+    
+    // 1. Play the initial medicine use sound (screen does NOT update yet)
+    await playSoundAsync(sfx.useMedicine);
+
+    if (healed) {
+      // 2. Heal success: Play sound and update HP at the exact same time
+      playSoundPitchShifted(sfx.healSound, 0.6); 
+      state = newState;
+      render();
+      if (navigator.vibrate) navigator.vibrate(50);
+    } else {
+      // 3. Heal failure: Wait for the death sound to finish
+      await playSoundAsync(sfx.deathMedicine);
+      
+      // 4. Play the gunshot AND remove the charge at the exact same millisecond
+      playSound(sfx.liveShot); 
+      state = newState;
+      render();
+      
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+    
+    if (state.roundOver) {
+      triggerWinnerSequence();
+    }
+  } 
+  else if (type === 'inverter') {
+    await playSoundAsync(sfx.useInverter);
+    if (navigator.vibrate) navigator.vibrate(50);
+  } 
+  else if (type === 'burner_phone') {
+    await playSoundAsync(sfx.useBurnerPhone);
+    if (navigator.vibrate) navigator.vibrate(50);
+  } 
+  else if (type === 'pump') {
+    await playSoundAsync(sfx.rackShotgun);
+    if (navigator.vibrate) navigator.vibrate([30, 30]);
+  }
 }
 
 function render() {
@@ -217,7 +288,6 @@ function render() {
     </div>
   `;
 
-  // UI STATUS TEXT LOGIC
   let statusText = 'SEARCHING...';
   if (status === 'connected') statusText = 'ONLINE';
   if (status === 'error') statusText = 'OFFLINE';
@@ -244,6 +314,12 @@ function render() {
           <button data-test="blank-other" style="flex:1; font-size:16px;">BLNK-O</button>
           <button data-test="heal-self" style="flex:1; font-size:16px; border-color: #4a6a4a; color: #4a6a4a;">HEAL-S</button>
           <button data-test="cuff-op" style="flex:1; font-size:16px; border-color: #888; color: #888;">CUFF-OP</button>
+          
+          <!-- DEBUG BUTTONS FOR ITEMS -->
+          <button data-test="item-medicine" style="flex:1; font-size:16px; border-color: #4a6a4a; color: #4a6a4a;">MEDICINE</button>
+          <button data-test="item-inverter" style="flex:1; font-size:16px; border-color: #4a6a4a; color: #4a6a4a;">INVERTER</button>
+          <button data-test="item-burner" style="flex:1; font-size:16px; border-color: #4a6a4a; color: #4a6a4a;">BURNER</button>
+          <button data-test="item-pump" style="flex:1; font-size:16px; border-color: #888; color: #888;">PUMP</button>
         </div>
       </div>
 
@@ -271,7 +347,7 @@ function render() {
     
     if (esp32) esp32.disconnect();
     
-    esp32 = new ESP32Connection(url, handleShot, setStatus, handleEmptyGun);
+    esp32 = new ESP32Connection(url, handleShot, setStatus, handleEmptyGun, handleItemEvent);
     esp32.connect();
     esp32.sendLoadData(state.liveShells, state.blankShells);
   });
@@ -286,6 +362,12 @@ function render() {
         return;
       }
 
+      if (action === 'item-medicine') { handleItemEvent('medicine'); return; }
+      if (action === 'item-inverter') { handleItemEvent('inverter'); return; }
+      if (action === 'item-burner') { handleItemEvent('burner_phone'); return; }
+      if (action === 'item-pump') { handleItemEvent('pump'); return; }
+
+      // Fallback for shots
       const [kind, target] = action.split('-');
       let dmg = 0;
       if (kind === 'live') dmg = 1;
@@ -297,18 +379,13 @@ function render() {
 }
 
 // ==========================================
-// BOOT SEQUENCE (Auto-Polling & Debug Mode)
+// BOOT SEQUENCE
 // ==========================================
-
 currentView = 'blank';
 render();
 
-// 1. Start the game sequence immediately (Debug Mode)
 showShellsSequence();
 
-// 2. Setup background connection loop
 const savedUrl = localStorage.getItem('wsUrl') || 'ws://192.168.4.1:81';
-esp32 = new ESP32Connection(savedUrl, handleShot, setStatus, handleEmptyGun);
-esp32.connect(); 
-// Note: connect() will fail if the ESP32 isn't on, but the ESP32Connection
-// class will automatically retry every 3 seconds (scheduleReconnect).
+esp32 = new ESP32Connection(savedUrl, handleShot, setStatus, handleEmptyGun, handleItemEvent);
+esp32.connect();

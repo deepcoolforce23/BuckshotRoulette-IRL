@@ -9,7 +9,8 @@ export class ESP32Connection {
     private url: string,
     private onShot: (shot: ShotEvent) => void,
     private onStatus: (status: ConnectionStatus) => void,
-    private onEmpty: () => void
+    private onEmpty: () => void,
+    private onItemEvent: (type: 'medicine' | 'inverter' | 'burner_phone' | 'pump') => void | Promise<void>
   ) {}
 
   connect() {
@@ -33,6 +34,14 @@ export class ESP32Connection {
           this.onShot({ damage: msg.damage, self: msg.self });
         } else if (msg.type === 'empty') {
           this.onEmpty();
+        } else if (msg.type === 'use_medicine') {
+          this.onItemEvent('medicine');
+        } else if (msg.type === 'use_inverter') {
+          this.onItemEvent('inverter');
+        } else if (msg.type === 'use_burner_phone') {
+          this.onItemEvent('burner_phone');
+        } else if (msg.type === 'pump_shotgun') {
+          this.onItemEvent('pump');
         }
       } catch (e) {
         console.warn('Bad ESP32 message:', ev.data, e);
@@ -46,13 +55,11 @@ export class ESP32Connection {
 
     this.ws.onerror = () => {
       this.onStatus('error');
-      // onclose will trigger after onerror, handling the reconnect
     };
   }
 
   private scheduleReconnect() {
     if (this.reconnectTimer !== null) return;
-    // Check again in 3 seconds
     this.reconnectTimer = window.setTimeout(() => {
       this.reconnectTimer = null;
       this.connect();

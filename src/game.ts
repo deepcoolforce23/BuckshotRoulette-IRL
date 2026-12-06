@@ -7,16 +7,12 @@ export function getMaxHealthForRound(round: number): number {
 }
 
 export function generateShellRatio() {
-  // Randomly pick total shells between 4 and 8
   const totalShells = Math.floor(Math.random() * 5) + 4; 
   const half = Math.floor(totalShells / 2);
   
-  // If even, perfect 50/50 split
   if (totalShells % 2 === 0) {
     return { live: half, blank: half };
   }
-  
-  // If odd, randomly give the extra shell to either live or blank
   if (Math.random() > 0.5) {
     return { live: half + 1, blank: half };
   } else {
@@ -64,21 +60,42 @@ export function applyShot(state: GameState, shot: { damage: number, self: boolea
     return s;
   }
 
-  // Turn Logic
   const nextIdx = (1 - shooterIdx) as 0 | 1;
 
   if ((shot.self && shot.damage === 0) || shot.damage < 0) {
     // Keep turn
   } else if (s.cuffedPlayerIndex === nextIdx) {
-    // Opponent is cuffed! Skip their turn, break cuffs, keep turn.
     s.cuffedPlayerIndex = null;
     s.log.push(`OPPONENT CUFFED. TURN SKIPPED.`);
   } else {
-    // Normal turn pass
     s.currentPlayerIndex = nextIdx;
   }
 
   return s;
+}
+
+// NEW: Medicine Logic
+export function applyMedicine(state: GameState): { newState: GameState, healed: boolean } {
+  if (state.roundOver) return { newState: state, healed: false };
+
+  const s = structuredClone(state);
+  const p = s.players[s.currentPlayerIndex];
+  
+  // 50/50 chance
+  const healed = Math.random() > 0.5;
+
+  if (healed) {
+    p.hp = Math.min(p.maxHp, p.hp + 2);
+  } else {
+    p.hp = Math.max(0, p.hp - 1);
+  }
+
+  if (p.hp <= 0) {
+    s.roundOver = true;
+    s.winnerIndex = (1 - s.currentPlayerIndex) as 0 | 1;
+  }
+
+  return { newState: s, healed };
 }
 
 export function startNextRound(state: GameState): GameState {
@@ -94,7 +111,7 @@ export function startNextRound(state: GameState): GameState {
   s.roundOver = false;
   s.winnerIndex = null;
   s.currentPlayerIndex = (s.round % 2 === 0 ? 1 : 0) as 0 | 1; 
-  s.cuffedPlayerIndex = null; // Clear cuffs on new round
+  s.cuffedPlayerIndex = null;
   s.log = [];
   
   return s;
